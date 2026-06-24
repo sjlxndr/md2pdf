@@ -43,6 +43,16 @@ assert_text_contains dollars '$29,708/month'
 assert_text_contains dollars '~$30M'
 assert_text_contains dollars $'\u201cPress\u201d'
 
+# --- glyphs: math/symbol Unicode must render with no missing-char warnings ---
+render glyphs
+assert_builds glyphs
+assert_no_missing_char glyphs
+
+# --- emoji: color emoji must render with no missing-char warnings ---
+render emoji
+assert_builds emoji
+assert_no_missing_char emoji
+
 # TASKS APPEND ABOVE THIS LINE
 
 # --- summary ---

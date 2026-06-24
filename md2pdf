@@ -1,6 +1,6 @@
 #!/bin/bash
-# Generic Markdown to PDF converter via LaTeX (pandoc + xelatex)
-# Uses Latin Modern font family with full Unicode support
+# Generic Markdown to PDF converter via LaTeX (pandoc + lualatex)
+# Uses Latin Modern font family with luaotfload fallback chain for broad Unicode and emoji support
 set -e
 
 if [ $# -lt 1 ]; then
@@ -21,8 +21,8 @@ preflight() {
     done
 
     # converters
-    command -v pandoc  >/dev/null 2>&1 || missing+=("pandoc (>=2.10)")
-    command -v xelatex >/dev/null 2>&1 || missing+=("xelatex (texlive-xetex)")
+    command -v pandoc   >/dev/null 2>&1 || missing+=("pandoc (>=2.10)")
+    command -v lualatex >/dev/null 2>&1 || missing+=("lualatex (texlive-luatex)")
 
     # the Lua filter relies on the pandoc 2.10+ table AST
     if command -v pandoc >/dev/null 2>&1; then
@@ -37,7 +37,7 @@ preflight() {
     # LaTeX styles loaded by the header
     if command -v kpsewhich >/dev/null 2>&1; then
         local sty
-        for sty in fancyhdr xcolor newunicodechar fvextra longtable; do
+        for sty in fancyhdr xcolor fvextra longtable fontspec; do
             kpsewhich "$sty.sty" >/dev/null 2>&1 || missing+=("$sty.sty")
         done
     else
@@ -74,9 +74,23 @@ convert_one() {
     local ESCAPED_NAME
     ESCAPED_NAME=$(printf '%s' "$BASENAME" | sed 's/_/\\_/g')
 
+    # Assemble the luaotfload fallback chain from ONLY installed fonts.
+    # A font listed here that is not installed is a fatal lualatex error,
+    # so each entry is gated on fc-list presence. STIX Two Math is optional.
+    local chain="" spec fontname mode
+    for spec in "Latin Modern Math:node" "STIX Two Math:node" \
+                "Noto Sans:node" "Noto Color Emoji:harf"; do
+        fontname="${spec%:*}"
+        mode="${spec##*:}"
+        if fc-list | grep -i "$fontname" >/dev/null 2>&1; then
+            chain+="\"$fontname:mode=$mode;\", "
+        fi
+    done
+    local fallback_setup='\directlua{luaotfload.add_fallback("md2pdffallback", {'"$chain"'})}'
+
     pandoc "$INPUT" -o "$OUTPUT" \
         --from gfm-tex_math_dollars+smart \
-        --pdf-engine=xelatex \
+        --pdf-engine=lualatex \
         --lua-filter=<(cat <<'LUAEOF'
 function Table(tbl)
   local ncols = #tbl.colspecs
@@ -112,10 +126,12 @@ LUAEOF
         ) \
         -V geometry:margin=1in \
         -V fontsize=12pt \
-        -V mainfont="Latin Modern Roman" \
-        -V sansfont="Latin Modern Sans" \
-        -V monofont="Inconsolata" \
         -H <(printf '%s\n' \
+            '\usepackage{fontspec}' \
+            "$fallback_setup" \
+            '\setmainfont{Latin Modern Roman}[RawFeature={fallback=md2pdffallback}]' \
+            '\setsansfont{Latin Modern Sans}[RawFeature={fallback=md2pdffallback}]' \
+            '\setmonofont{Inconsolata}[RawFeature={fallback=md2pdffallback}]' \
             '\usepackage{fancyhdr}' \
             '\usepackage[table]{xcolor}' \
             '\pagestyle{fancy}' \
@@ -123,15 +139,6 @@ LUAEOF
             '\fancyhead[C]{\small\color{gray!50}'"$ESCAPED_NAME"'}' \
             '\fancyfoot[C]{\thepage}' \
             '\renewcommand{\headrulewidth}{0pt}' \
-            '\usepackage{newunicodechar}' \
-            '\newunicodechar{≥}{\ensuremath{\geq}}' \
-            '\newunicodechar{≤}{\ensuremath{\leq}}' \
-            '\newunicodechar{≠}{\ensuremath{\neq}}' \
-            '\newunicodechar{→}{\ensuremath{\rightarrow}}' \
-            '\newunicodechar{←}{\ensuremath{\leftarrow}}' \
-            '\newunicodechar{×}{\ensuremath{\times}}' \
-            '\newunicodechar{±}{\ensuremath{\pm}}' \
-            '\newunicodechar{∞}{\ensuremath{\infty}}' \
             '\usepackage{fvextra}' \
             '\fvset{breaklines}' \
             '\usepackage{longtable}' \
