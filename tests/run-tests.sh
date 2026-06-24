@@ -35,6 +35,22 @@ assert_text_contains() {  # assert_text_contains <name> <literal-string>
         fail "$1: text MISSING '$2'"
     fi
 }
+assert_min_col_fraction() {  # <fixture> <col-index, 1-based> <min-fraction>
+    local name="$1" idx="$2" min="$3"
+    local filter="$BUILD/$name.filter.lua"
+    # Extract the embedded Lua table filter from md2pdf (between the LUAEOF markers).
+    sed -n '/<<.LUAEOF.$/,/^LUAEOF$/p' "$MD2PDF" | sed '1d;$d' > "$filter"
+    if [ ! -s "$filter" ]; then fail "$name: could not extract table filter from md2pdf"; return; fi
+    local frac
+    frac="$(pandoc "$FIX/$name.md" -t latex --lua-filter="$filter" \
+            | grep -oE '\\real\{[0-9.]+\}' | sed -n "${idx}p" | tr -cd '0-9.')"
+    if [ -z "$frac" ]; then fail "$name: no column-$idx width fraction emitted"; return; fi
+    if awk "BEGIN{exit !($frac >= $min)}"; then
+        pass "$name: column $idx width fraction $frac >= $min"
+    else
+        fail "$name: column $idx width fraction $frac < $min"
+    fi
+}
 
 # --- dollars: $ must render literally, quotes must be proper curly pairs ---
 render dollars
@@ -53,10 +69,12 @@ render emoji
 assert_builds emoji
 assert_no_missing_char emoji
 
-# --- table: narrow date column must hold full dates on one line ---
+# --- table: the date column must get a sane share of width, not be starved
+# (deterministic colspec-fraction check; rendered-text checks don't discriminate
+# because pdftotext reflows columns) ---
 render table
 assert_builds table
-assert_text_contains table '2026-06-11'
+assert_min_col_fraction table 1 0.15
 
 # TASKS APPEND ABOVE THIS LINE
 
