@@ -84,7 +84,8 @@ that use. Documents that genuinely want math are out of scope.
      text. Confirmed to contain the target glyphs.
   2. **STIX Two Math**, then **Noto Sans** — broad catch-all for the long tail.
 
-  Sketch (exact API form validated in implementation):
+  Verified working form (smoke-tested 2026-06-24: `≈ ≥ → ∞` rendered with zero
+  missing-char warnings, literal `$` intact, consistent Latin Modern style):
 
   ```latex
   \directlua{
