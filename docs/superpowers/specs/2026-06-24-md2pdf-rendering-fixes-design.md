@@ -84,8 +84,8 @@ that use. Documents that genuinely want math are out of scope.
   1. **Latin Modern Math** — math/symbol/arrow glyphs (`≈ ≥ ≤ ≠ → ← × ± ∞` and
      the rest of the math blocks), in the style that matches the Latin Modern body
      text. Provided by `fonts-lmodern` (already required).
-  2. **STIX Two Math** *(optional)* — extra/exotic math-symbol coverage. Included
-     only if installed (see gating below); not a required dependency.
+  2. **STIX Two Math** *(optional)* — extra coverage for uncommon math symbols.
+     Included only if installed (see gating below); not a required dependency.
   3. **Noto Sans** — broad catch-all for the Latin/Greek/Cyrillic/symbol long tail.
   4. **Noto Color Emoji** (`mode=harf`) — color emoji. LLM-authored markdown is
      emoji-dense, so this is in scope.
@@ -121,10 +121,12 @@ that use. Documents that genuinely want math are out of scope.
   hard crash. The preflight independently enforces the core fonts (below) for
   normal runs.
 
-  Truly exotic scripts (CJK and other non-emoji non-Latin writing systems) remain
-  out of scope — the chain covers the technical-document + LLM-markdown long tail
-  (Latin/Greek/Cyrillic/math/symbol/emoji), not every Unicode plane. Such a glyph
-  still warns, which is the desired signal.
+  Other writing systems (CJK, Arabic, Hebrew, Indic, and similar) remain out of
+  scope — the chain covers the writing systems and symbol sets common in technical
+  and LLM-authored Markdown (Latin/Greek/Cyrillic/math/symbol/emoji). Full
+  coverage of those scripts would need additional fonts and, in several cases,
+  text-shaping and bidirectional handling beyond a font fallback. A glyph outside
+  the covered set still warns, which is the desired signal.
 
 ### 3. Table column sizing (Lua filter)
 
