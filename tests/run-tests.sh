@@ -39,10 +39,11 @@ assert_min_col_fraction() {  # <fixture> <col-index, 1-based> <min-fraction>
     local name="$1" idx="$2" min="$3"
     local filter="$BUILD/$name.filter.lua"
     # Extract the embedded Lua table filter from md2pdf (between the LUAEOF markers).
-    sed -n '/<<.LUAEOF.$/,/^LUAEOF$/p' "$MD2PDF" | sed '1d;$d' > "$filter"
+    sed -n "/<<'LUAEOF'\$/,/^LUAEOF\$/p" "$MD2PDF" | sed '1d;$d' > "$filter"
     if [ ! -s "$filter" ]; then fail "$name: could not extract table filter from md2pdf"; return; fi
     local frac
     frac="$(pandoc "$FIX/$name.md" -t latex --lua-filter="$filter" \
+            | awk '/\\begin\{longtable\}/{f=1} f' \
             | grep -oE '\\real\{[0-9.]+\}' | sed -n "${idx}p" | tr -cd '0-9.')"
     if [ -z "$frac" ]; then fail "$name: no column-$idx width fraction emitted"; return; fi
     if awk "BEGIN{exit !($frac >= $min)}"; then
