@@ -75,7 +75,7 @@ convert_one() {
     ESCAPED_NAME=$(printf '%s' "$BASENAME" | sed 's/_/\\_/g')
 
     pandoc "$INPUT" -o "$OUTPUT" \
-        --from gfm \
+        --from gfm-tex_math_dollars+smart \
         --pdf-engine=xelatex \
         --lua-filter=<(cat <<'LUAEOF'
 function Table(tbl)
