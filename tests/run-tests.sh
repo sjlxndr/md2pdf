@@ -53,6 +53,11 @@ render emoji
 assert_builds emoji
 assert_no_missing_char emoji
 
+# --- table: narrow date column must hold full dates on one line ---
+render table
+assert_builds table
+assert_text_contains table '2026-06-11'
+
 # TASKS APPEND ABOVE THIS LINE
 
 # --- summary ---
