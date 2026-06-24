@@ -1,6 +1,6 @@
 # md2pdf
 
-Convert Markdown (GitHub-flavored) to PDF via `pandoc` + `xelatex`, with
+Convert Markdown (GitHub-flavored) to PDF via `pandoc` + `lualatex`, with
 Latin Modern body text, Inconsolata code, auto-sized table columns, page
 headers/footers, and Unicode math glyph substitution.
 
@@ -26,9 +26,16 @@ sudo cp md2pdf /usr/local/bin/md2pdf && sudo chmod +x /usr/local/bin/md2pdf
 Then install the runtime dependencies (Debian/Ubuntu):
 
 ```
-sudo apt-get install pandoc texlive-xetex texlive-latex-base \
-  texlive-latex-recommended texlive-latex-extra fonts-lmodern fonts-inconsolata
+sudo apt-get install pandoc texlive-luatex texlive-latex-base \
+  texlive-latex-recommended texlive-latex-extra fonts-lmodern fonts-inconsolata \
+  fonts-noto-core fonts-noto-color-emoji
 sudo fc-cache -f
+```
+
+Optional, for extra/uncommon math symbols:
+
+```
+sudo apt-get install fonts-stix && sudo fc-cache -f
 ```
 
 Run `md2pdf` on any `.md` file to confirm; the preflight reports anything still
@@ -45,20 +52,29 @@ distro's package search.
 |---|---|---|
 | `bash` | uses process substitution `<(…)`; will not run under `sh`/dash | `bash` |
 | `pandoc` (≥ 2.10) | converter; Lua filter uses the 2.10+ table AST | `pandoc` |
-| `xelatex` | PDF engine | `texlive-xetex` |
+| `lualatex` | PDF engine (LuaHBTeX; HarfBuzz renders color emoji) | `texlive-luatex` |
 | `fancyhdr.sty`, `longtable.sty` | headers/footers, table layout | `texlive-latex-base` |
 | `xcolor.sty` (`table` option) | row shading | `texlive-latex-recommended` |
-| `newunicodechar.sty`, `fvextra.sty` | Unicode glyph mapping, code wrapping | `texlive-latex-extra` |
+| `fvextra.sty` | code wrapping | `texlive-latex-extra` |
 | Latin Modern Roman / Sans | `mainfont` / `sansfont`, resolved by name via fontconfig | `fonts-lmodern` |
 | Inconsolata | `monofont` | `fonts-inconsolata` |
+| Noto Sans | broad symbol/script fallback | `fonts-noto-core` |
+| Noto Color Emoji | color emoji fallback | `fonts-noto-color-emoji` |
+| STIX Two Math (optional) | extra uncommon math symbols; used if installed | `fonts-stix` |
 | `sed`, `printf`, `cat`, `basename` | text munging in the script | coreutils (`coreutils`) |
 
 Fonts are resolved by **name through fontconfig**, not the TeX font tree — the
 `fonts-*` packages register them and `fc-cache -f` makes them visible. A TeX
 Live install alone may not expose them under those names.
 
+Glyphs missing from Latin Modern Roman (math symbols, arrows, emoji, etc.) are
+filled by a `luaotfload` fallback chain: Latin Modern Math → STIX Two Math
+(optional) → Noto Sans → Noto Color Emoji. The chain is assembled from only the
+fonts actually installed, because a chain entry that is not installed is a fatal
+error. CJK and other non-Latin scripts are out of scope.
+
 ### Other package managers (unverified — confirm names per distro)
 
-- **Fedora/RHEL (`dnf`):** `pandoc texlive-xetex texlive-fancyhdr texlive-xcolor texlive-newunicodechar texlive-fvextra texlive-lm` + an Inconsolata font package
-- **Arch (`pacman`):** `pandoc-cli texlive-xetex texlive-latexrecommended texlive-latexextra texlive-fontsrecommended ttf-inconsolata`
-- **macOS (`brew`):** `brew install pandoc`, `brew install --cask mactex-no-gui font-latin-modern font-inconsolata`
+- **Fedora/RHEL (`dnf`):** `pandoc texlive-luatex texlive-fancyhdr texlive-xcolor texlive-fvextra texlive-lm` + Inconsolata, `google-noto-sans-fonts`, and `google-noto-emoji-color-fonts`
+- **Arch (`pacman`):** `pandoc-cli texlive-luatex texlive-latexrecommended texlive-latexextra texlive-fontsrecommended ttf-inconsolata noto-fonts noto-fonts-emoji`
+- **macOS (`brew`):** `brew install pandoc`, `brew install --cask mactex-no-gui font-latin-modern font-inconsolata font-noto-sans font-noto-color-emoji`

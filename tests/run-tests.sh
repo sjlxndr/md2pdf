@@ -77,6 +77,23 @@ render table
 assert_builds table
 assert_min_col_fraction table 1 0.15
 
+# --- preflight: must check lualatex, must NOT mention xelatex/newunicodechar ---
+SANDBOX="$BUILD/nolualatex"; mkdir -p "$SANDBOX"
+for c in bash sed cat basename printf cut grep fc-list kpsewhich pandoc; do
+    ln -sf "$(command -v "$c")" "$SANDBOX/$c" 2>/dev/null
+done
+pf_out="$(PATH="$SANDBOX" bash "$MD2PDF" "$FIX/dollars.md" 2>&1)"
+if printf '%s' "$pf_out" | grep -q "lualatex"; then
+    pass "preflight: reports missing lualatex"
+else
+    fail "preflight: did not report missing lualatex"
+fi
+if printf '%s' "$pf_out" | grep -qiE "xelatex|newunicodechar"; then
+    fail "preflight: still references xelatex/newunicodechar"
+else
+    pass "preflight: no stale xelatex/newunicodechar references"
+fi
+
 # TASKS APPEND ABOVE THIS LINE
 
 # --- summary ---

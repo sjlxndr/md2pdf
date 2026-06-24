@@ -47,7 +47,8 @@ preflight() {
     # fonts, resolved by name through fontconfig
     if command -v fc-list >/dev/null 2>&1; then
         local font
-        for font in "Latin Modern Roman" "Latin Modern Sans" "Inconsolata"; do
+        for font in "Latin Modern Roman" "Latin Modern Sans" "Inconsolata" \
+                    "Latin Modern Math" "Noto Sans" "Noto Color Emoji"; do
             fc-list | grep -i "$font" >/dev/null || missing+=("font: $font")
         done
     else
