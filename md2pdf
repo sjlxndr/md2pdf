@@ -16,7 +16,7 @@ preflight() {
     local missing=()
 
     # coreutils this script calls directly
-    for c in sed printf cat basename; do
+    for c in sed printf cat basename realpath; do
         command -v "$c" >/dev/null 2>&1 || missing+=("$c (coreutils)")
     done
 
@@ -66,6 +66,32 @@ preflight() {
 }
 
 [ "${MD2PDF_SKIP_PREFLIGHT:-0}" = "1" ] || preflight
+
+# Percent-encode a string for use in a URL, byte-wise so UTF-8 paths survive.
+url_encode() {
+    local LC_ALL=C
+    local s="$1" out="" c i
+    for (( i = 0; i < ${#s}; i++ )); do
+        c="${s:i:1}"
+        case "$c" in
+            [a-zA-Z0-9/._~-]) out+="$c" ;;
+            *) printf -v c '%%%02X' "'$c"; out+="$c" ;;
+        esac
+    done
+    printf '%s' "$out"
+}
+
+# Print the output path. On a terminal, wrap it in an OSC 8 hyperlink so the
+# filename is clickable and opens the PDF; when piped or captured, print the
+# bare path so callers can consume it unchanged.
+emit_output() {
+    local path="$1"
+    if [ -t 1 ]; then
+        printf '\e]8;;file://%s\e\\%s\e]8;;\e\\\n' "$(url_encode "$(realpath -- "$path")")" "$path"
+    else
+        printf '%s\n' "$path"
+    fi
+}
 
 convert_one() {
     local INPUT="$1"
@@ -156,7 +182,7 @@ LUAEOF
             '\exhyphenpenalty=10000' \
             '\tolerance=1000')
 
-    echo "$OUTPUT"
+    emit_output "$OUTPUT"
 }
 
 for INPUT in "$@"; do
