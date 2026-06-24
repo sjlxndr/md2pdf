@@ -58,7 +58,7 @@ preflight() {
         {
             echo "Error: md2pdf is missing required dependencies:"
             printf '  - %s\n' "${missing[@]}"
-            echo "Run install-deps.sh (shipped alongside this script) to install them."
+            echo "See the README (shipped alongside this script) for install instructions."
         } >&2
         exit 1
     fi
