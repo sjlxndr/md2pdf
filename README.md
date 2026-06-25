@@ -5,7 +5,7 @@ Latin Modern body text, Inconsolata code, auto-sized table columns, page
 headers/footers, and Unicode math glyph substitution.
 
 ```
-md2pdf [--sans] file.md [more.md ...]
+md2pdf [--sans] [--no-filename] file.md [more.md ...]
 ```
 
 Each `file.md` becomes `file.pdf` in the same directory.
@@ -13,8 +13,13 @@ Each `file.md` becomes `file.pdf` in the same directory.
 By default the body is set in Latin Modern Roman (serif) with full justification.
 Pass `--sans` for a less formal look: a sans-serif body in **Carlito** (a
 Calibri-compatible face) and left/ragged-right justification. The code font stays
-Inconsolata. The flag may appear anywhere in the arguments and applies to every
-file in the run. Carlito is only needed when `--sans` is used.
+Inconsolata. Carlito is only needed when `--sans` is used.
+
+Pass `--no-filename` to omit the source filename from the page header (the footer
+page number is kept).
+
+Flags may appear anywhere in the arguments, combine freely, and apply to every
+file in the run.
 
 The script is self-contained — the Lua filter and LaTeX header are embedded, so
 there are no sidecar files to ship. It runs a preflight check on every

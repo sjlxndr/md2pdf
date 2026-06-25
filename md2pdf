@@ -4,19 +4,22 @@
 set -e
 
 usage() {
-    echo "Usage: $(basename "$0") [--sans] <file.md>..."
+    echo "Usage: $(basename "$0") [--sans] [--no-filename] <file.md>..."
     echo "  Converts each .md file to .pdf in the same directory"
-    echo "  --sans  less formal preset: Carlito sans-serif body, left-justified"
+    echo "  --sans         less formal preset: Carlito sans-serif body, left-justified"
+    echo "  --no-filename  omit the source filename from the page header"
 }
 
-# Separate the one recognized flag from input files. The flag may appear
-# anywhere; an unknown --option is a hard error so a typo is never silently
-# treated as a filename. '--' ends option parsing for paths that start with '-'.
+# Separate recognized flags from input files. Flags may appear anywhere; an
+# unknown --option is a hard error so a typo is never silently treated as a
+# filename. '--' ends option parsing for paths that start with '-'.
 USE_SANS=0
+NO_FILENAME=0
 FILES=()
 while [ $# -gt 0 ]; do
     case "$1" in
         --sans) USE_SANS=1 ;;
+        --no-filename) NO_FILENAME=1 ;;
         --) shift; FILES+=("$@"); break ;;
         --*) echo "Error: unknown option: $1" >&2; usage >&2; exit 1 ;;
         *) FILES+=("$1") ;;
@@ -139,6 +142,14 @@ convert_one() {
     local ESCAPED_NAME
     ESCAPED_NAME=$(printf '%s' "$BASENAME" | sed 's/_/\\_/g')
 
+    # Header center: the gray source filename, or nothing under --no-filename.
+    # \fancyhf{} (below) already clears the slot, so an empty value leaves the
+    # header blank with no extra LaTeX.
+    local headcenter=""
+    if [ "$NO_FILENAME" -eq 0 ]; then
+        headcenter='\fancyhead[C]{\small\color{gray!50}'"$ESCAPED_NAME"'}'
+    fi
+
     # Assemble the luaotfload fallback chain from ONLY installed fonts.
     # A font listed here that is not installed is a fatal lualatex error,
     # so each entry is gated on fc-list presence. STIX Two Math is optional.
@@ -208,7 +219,7 @@ LUAEOF
             '\usepackage[table]{xcolor}' \
             '\pagestyle{fancy}' \
             '\fancyhf{}' \
-            '\fancyhead[C]{\small\color{gray!50}'"$ESCAPED_NAME"'}' \
+            "$headcenter" \
             '\fancyfoot[C]{\thepage}' \
             '\renewcommand{\headrulewidth}{0pt}' \
             '\usepackage{fvextra}' \

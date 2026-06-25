@@ -168,6 +168,22 @@ else
     fail "--sans: ragged-right not coupled to --sans branch only"
 fi
 
+# --- --no-filename: suppress the source filename in the page header ---
+# Unique render names so the header string can't collide with fixture body text.
+cp "$FIX/dollars.md" "$BUILD/hdrshow.md"
+bash "$MD2PDF" "$BUILD/hdrshow.md" >/dev/null 2>&1
+assert_builds hdrshow
+assert_text_contains hdrshow 'hdrshow.md'
+
+cp "$FIX/dollars.md" "$BUILD/hdrhide.md"
+bash "$MD2PDF" --no-filename "$BUILD/hdrhide.md" >/dev/null 2>&1
+assert_builds hdrhide
+if pdftext hdrhide | grep -qF 'hdrhide.md'; then
+    fail "hdrhide: --no-filename still shows filename in header"
+else
+    pass "hdrhide: --no-filename removes filename from header"
+fi
+
 # TASKS APPEND ABOVE THIS LINE
 
 # --- summary ---
