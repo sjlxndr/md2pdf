@@ -46,6 +46,10 @@ monospace variant regardless.) Only the body changes.
 
 All changes are to the single `md2pdf` script, plus doc/preflight updates.
 
+`--sans` is a casual-style preset, not a pure font switch: it changes the body
+font *and* the body justification. Font and justification are orthogonal in
+principle, but the flag deliberately bundles them as one informal look.
+
 ### 1. What `--sans` changes
 
 | Role | Default | `--sans` |
@@ -53,23 +57,32 @@ All changes are to the single `md2pdf` script, plus doc/preflight updates.
 | `\setmainfont` | Latin Modern Roman | **Carlito** |
 | `\setsansfont` | Latin Modern Sans | **Carlito** |
 | `\setmonofont` | Inconsolata | Inconsolata (unchanged) |
+| body justification | full (flush both margins) | **left (ragged right)** |
 
 The serif body is what reads as formal, so swapping `mainfont` for a humanist
-sans is the whole effect; `sansfont` follows so headings/sans spans stay
-consistent with the body. The `luaotfload` fallback chain (Latin Modern Math →
-STIX Two Math → Noto Sans → Noto Color Emoji) and its `RawFeature` attachment are
-unchanged — it still fills glyphs missing from whatever the body font is.
+sans is the main effect; `sansfont` follows so headings/sans spans stay
+consistent with the body. Left-justification (ragged right) reinforces the less
+formal look — full justification reads as typeset/academic. It is applied via
+`\AtBeginDocument{\raggedright}` so it takes effect document-wide (issuing
+`\raggedright` directly in the preamble would not). The `luaotfload` fallback
+chain (Latin Modern Math → STIX Two Math → Noto Sans → Noto Color Emoji) and its
+`RawFeature` attachment are unchanged — it still fills glyphs missing from
+whatever the body font is.
 
 ### 2. Font selection as a single source of truth
 
 Two shell variables, `MAINFONT` and `SANSFONT`, are set once near the top of the
 script from the flag:
 
-- default: `MAINFONT="Latin Modern Roman"`, `SANSFONT="Latin Modern Sans"`
-- `--sans`: `MAINFONT="Carlito"`, `SANSFONT="Carlito"`
+- default: `MAINFONT="Latin Modern Roman"`, `SANSFONT="Latin Modern Sans"`,
+  `BODYALIGN=""`
+- `--sans`: `MAINFONT="Carlito"`, `SANSFONT="Carlito"`,
+  `BODYALIGN='\AtBeginDocument{\raggedright}'`
 
-The header `\setmainfont`/`\setsansfont` lines interpolate these variables
-instead of hardcoding the names. The choice lives in one place rather than
+The header `\setmainfont`/`\setsansfont` lines interpolate `MAINFONT`/`SANSFONT`,
+and a header line interpolates `BODYALIGN` (empty in default mode → a harmless
+blank preamble line; the ragged-right directive under `--sans`). All three are
+set together in one `if`/`else`, so the preset lives in one place rather than
 branching inside the heredoc.
 
 ### 3. Argument parsing
@@ -125,10 +138,21 @@ Following spec → test → code; new assertions append above the marker line in
 5. **Preflight is conditional.** With Carlito simulated absent, a default run
    still passes preflight; a `--sans` run reports the missing Carlito font. (Uses
    the existing `nolualatex`-style PATH/fc-list sandboxing approach.)
+6. **`--sans` left-justifies; default does not.** Justification leaves no clean,
+   non-flaky signal in extracted PDF text (right-edge geometry is confounded by
+   the font change and subpixel rounding). So this is verified two ways, both
+   deterministic: (a) the `--sans` build succeeds, proving
+   `\AtBeginDocument{\raggedright}` is valid LaTeX in this preamble (covered by
+   test 1); and (b) a source-level coupling check on `md2pdf` in the style of the
+   existing preflight/filter inspections — `\raggedright` is set in the `--sans`
+   branch of the font/align `if` and the default branch leaves `BODYALIGN` empty,
+   so the directive is never emitted unconditionally.
 
 ## Out of scope
 
 - Any font other than Latin Modern (default) and Carlito (`--sans`).
 - Aptos itself (proprietary, not packageable).
+- Decoupling justification from the font (a separate `--ragged`/`--justify` flag)
+  — `--sans` is one bundled preset until a reason to split them arises.
 - Changing the mono font, the fallback chain, margins, or page header/footer.
 - A general `--font NAME` registry — YAGNI until a third option is wanted.

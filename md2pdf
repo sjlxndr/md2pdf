@@ -6,7 +6,7 @@ set -e
 usage() {
     echo "Usage: $(basename "$0") [--sans] <file.md>..."
     echo "  Converts each .md file to .pdf in the same directory"
-    echo "  --sans  set the body in Carlito (sans-serif) instead of Latin Modern"
+    echo "  --sans  less formal preset: Carlito sans-serif body, left-justified"
 }
 
 # Separate the one recognized flag from input files. The flag may appear
@@ -29,16 +29,21 @@ if [ "${#FILES[@]}" -eq 0 ]; then
     exit 1
 fi
 
-# Body fonts: Latin Modern Roman (serif) by default; Carlito (sans-serif) under
-# --sans. Mono (Inconsolata) and the glyph fallback chain are independent of
-# this choice. These names are the single source of truth for both the preflight
-# font check and the LaTeX header.
+# The --sans preset bundles two changes: a sans-serif body (Carlito instead of
+# Latin Modern) and left/ragged-right justification (less formal than the default
+# full justification). Mono (Inconsolata) and the glyph fallback chain are
+# independent of this choice. These three variables are the single source of
+# truth for the preflight font check and the LaTeX header. BODYALIGN is wrapped
+# in \AtBeginDocument so \raggedright takes effect document-wide (issuing it bare
+# in the preamble would not); empty in default mode emits a harmless blank line.
 if [ "$USE_SANS" -eq 1 ]; then
     MAINFONT="Carlito"
     SANSFONT="Carlito"
+    BODYALIGN='\AtBeginDocument{\raggedright}'
 else
     MAINFONT="Latin Modern Roman"
     SANSFONT="Latin Modern Sans"
+    BODYALIGN=""
 fi
 
 # Preflight: verify every dependency this script invokes before doing work, so
@@ -198,6 +203,7 @@ LUAEOF
             "\\setmainfont{$MAINFONT}[RawFeature={fallback=md2pdffallback}]" \
             "\\setsansfont{$SANSFONT}[RawFeature={fallback=md2pdffallback}]" \
             '\setmonofont{Inconsolata}[RawFeature={fallback=md2pdffallback}]' \
+            "$BODYALIGN" \
             '\usepackage{fancyhdr}' \
             '\usepackage[table]{xcolor}' \
             '\pagestyle{fancy}' \

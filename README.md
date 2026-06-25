@@ -10,10 +10,11 @@ md2pdf [--sans] file.md [more.md ...]
 
 Each `file.md` becomes `file.pdf` in the same directory.
 
-By default the body is set in Latin Modern Roman (serif). Pass `--sans` for a
-less formal, sans-serif body in **Carlito** (a Calibri-compatible face); the code
-font stays Inconsolata. The flag may appear anywhere in the arguments and applies
-to every file in the run. Carlito is only needed when `--sans` is used.
+By default the body is set in Latin Modern Roman (serif) with full justification.
+Pass `--sans` for a less formal look: a sans-serif body in **Carlito** (a
+Calibri-compatible face) and left/ragged-right justification. The code font stays
+Inconsolata. The flag may appear anywhere in the arguments and applies to every
+file in the run. Carlito is only needed when `--sans` is used.
 
 The script is self-contained — the Lua filter and LaTeX header are embedded, so
 there are no sidecar files to ship. It runs a preflight check on every

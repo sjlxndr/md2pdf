@@ -153,6 +153,21 @@ else
     fail "preflight: --sans did not report missing Carlito"
 fi
 
+# --sans also left-justifies (ragged right); the directive must be coupled to the
+# --sans branch only, never emitted unconditionally. (Justification leaves no
+# clean non-flaky signal in extracted PDF text, so this is a source-level
+# coupling check in the style of the preflight/filter inspections above; the
+# directive's validity as LaTeX is covered by the dollars-sans build passing.)
+align_block="$(awk '/\$USE_SANS" -eq 1/{f=1} f{print} f&&/^fi$/{exit}' "$MD2PDF")"
+sans_branch="$(printf '%s\n' "$align_block" | sed -n '/-eq 1/,/^else$/p')"
+def_branch="$(printf '%s\n' "$align_block" | sed -n '/^else$/,/^fi$/p')"
+if printf '%s' "$sans_branch" | grep -q 'raggedright' \
+   && ! printf '%s' "$def_branch" | grep -q 'raggedright'; then
+    pass "--sans: ragged-right coupled to --sans branch only"
+else
+    fail "--sans: ragged-right not coupled to --sans branch only"
+fi
+
 # TASKS APPEND ABOVE THIS LINE
 
 # --- summary ---
