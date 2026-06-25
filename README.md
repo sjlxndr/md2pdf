@@ -5,10 +5,15 @@ Latin Modern body text, Inconsolata code, auto-sized table columns, page
 headers/footers, and Unicode math glyph substitution.
 
 ```
-md2pdf file.md [more.md ...]
+md2pdf [--sans] file.md [more.md ...]
 ```
 
 Each `file.md` becomes `file.pdf` in the same directory.
+
+By default the body is set in Latin Modern Roman (serif). Pass `--sans` for a
+less formal, sans-serif body in **Carlito** (a Calibri-compatible face); the code
+font stays Inconsolata. The flag may appear anywhere in the arguments and applies
+to every file in the run. Carlito is only needed when `--sans` is used.
 
 The script is self-contained — the Lua filter and LaTeX header are embedded, so
 there are no sidecar files to ship. It runs a preflight check on every
@@ -38,6 +43,12 @@ Optional, for extra/uncommon math symbols:
 sudo apt-get install fonts-stix && sudo fc-cache -f
 ```
 
+Optional, for the `--sans` (Carlito) body font:
+
+```
+sudo apt-get install fonts-crosextra-carlito && sudo fc-cache -f
+```
+
 Run `md2pdf` on any `.md` file to confirm; the preflight reports anything still
 missing.
 
@@ -61,6 +72,7 @@ distro's package search.
 | Noto Sans | broad symbol/script fallback | `fonts-noto-core` |
 | Noto Color Emoji | color emoji fallback | `fonts-noto-color-emoji` |
 | STIX Two Math (optional) | extra uncommon math symbols; used if installed | `fonts-stix` |
+| Carlito (optional) | `--sans` body font; required only when `--sans` is used | `fonts-crosextra-carlito` |
 | `sed`, `printf`, `cat`, `basename` | text munging in the script | coreutils (`coreutils`) |
 
 Fonts are resolved by **name through fontconfig**, not the TeX font tree — the
@@ -75,6 +87,6 @@ error. CJK and other non-Latin scripts are out of scope.
 
 ### Other package managers (unverified — confirm names per distro)
 
-- **Fedora/RHEL (`dnf`):** `pandoc texlive-luatex texlive-fancyhdr texlive-xcolor texlive-fvextra texlive-lm` + Inconsolata, `google-noto-sans-fonts`, and `google-noto-emoji-color-fonts`
-- **Arch (`pacman`):** `pandoc-cli texlive-luatex texlive-latexrecommended texlive-latexextra texlive-fontsrecommended ttf-inconsolata noto-fonts noto-fonts-emoji`
-- **macOS (`brew`):** `brew install pandoc`, `brew install --cask mactex-no-gui font-latin-modern font-inconsolata font-noto-sans font-noto-color-emoji`
+- **Fedora/RHEL (`dnf`):** `pandoc texlive-luatex texlive-fancyhdr texlive-xcolor texlive-fvextra texlive-lm` + Inconsolata, `google-noto-sans-fonts`, and `google-noto-emoji-color-fonts`; for `--sans`, `google-crosextra-carlito-fonts`
+- **Arch (`pacman`):** `pandoc-cli texlive-luatex texlive-latexrecommended texlive-latexextra texlive-fontsrecommended ttf-inconsolata noto-fonts noto-fonts-emoji`; for `--sans`, `ttf-carlito`
+- **macOS (`brew`):** `brew install pandoc`, `brew install --cask mactex-no-gui font-latin-modern font-inconsolata font-noto-sans font-noto-color-emoji`; for `--sans`, `font-carlito`

@@ -94,6 +94,65 @@ else
     pass "preflight: no stale xelatex/newunicodechar references"
 fi
 
+# --- --sans: opt-in Carlito body font ---
+render_sans() {  # render <name> through md2pdf --sans into <name>-sans.pdf
+    cp "$FIX/$1.md" "$BUILD/$1-sans.md"
+    bash "$MD2PDF" --sans "$BUILD/$1-sans.md" >/dev/null 2>"$BUILD/$1-sans.err"
+}
+assert_pdf_font() {  # <pdf stem in build> <font name substring>
+    if pdffonts "$BUILD/$1.pdf" 2>/dev/null | grep -qi -- "$2"; then
+        pass "$1: PDF embeds font matching '$2'"
+    else
+        fail "$1: PDF embeds NO font matching '$2'"
+    fi
+}
+assert_pdf_no_font() {  # <pdf stem in build> <font name substring>
+    if pdffonts "$BUILD/$1.pdf" 2>/dev/null | grep -qi -- "$2"; then
+        fail "$1: PDF unexpectedly embeds font matching '$2'"
+    else
+        pass "$1: PDF embeds no font matching '$2'"
+    fi
+}
+
+render_sans dollars
+assert_builds dollars-sans
+assert_pdf_font dollars-sans Carlito
+assert_pdf_no_font dollars-sans LMRoman
+
+# default body stays Latin Modern, never Carlito (regression guard)
+assert_pdf_font dollars LMRoman
+assert_pdf_no_font dollars Carlito
+
+# unknown flag is rejected with usage, not treated as a filename
+bogus_out="$(bash "$MD2PDF" --bogus "$FIX/dollars.md" 2>&1)"; bogus_rc=$?
+if [ "$bogus_rc" -ne 0 ] && printf '%s' "$bogus_out" | grep -qi "usage"; then
+    pass "unknown flag: rejected with usage, non-zero exit"
+else
+    fail "unknown flag: not rejected (rc=$bogus_rc)"
+fi
+
+# preflight checks Carlito only under --sans
+REALFCLIST="$(command -v fc-list)"
+NOCARLITO="$BUILD/nocarlito"; mkdir -p "$NOCARLITO"
+cat > "$NOCARLITO/fc-list" <<EOF
+#!/bin/bash
+"$REALFCLIST" "\$@" | grep -vi carlito
+EOF
+chmod +x "$NOCARLITO/fc-list"
+cp "$FIX/dollars.md" "$BUILD/nc-default.md"
+nc_def="$(PATH="$NOCARLITO:$PATH" bash "$MD2PDF" "$BUILD/nc-default.md" 2>&1)"
+if printf '%s' "$nc_def" | grep -qi "carlito"; then
+    fail "preflight: default run wrongly requires Carlito"
+else
+    pass "preflight: default run does not require Carlito"
+fi
+nc_sans="$(PATH="$NOCARLITO:$PATH" bash "$MD2PDF" --sans "$BUILD/nc-default.md" 2>&1)"
+if printf '%s' "$nc_sans" | grep -qi "carlito"; then
+    pass "preflight: --sans reports missing Carlito"
+else
+    fail "preflight: --sans did not report missing Carlito"
+fi
+
 # TASKS APPEND ABOVE THIS LINE
 
 # --- summary ---

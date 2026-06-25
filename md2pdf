@@ -3,10 +3,42 @@
 # Uses Latin Modern font family with luaotfload fallback chain for broad Unicode and emoji support
 set -e
 
-if [ $# -lt 1 ]; then
-    echo "Usage: $(basename "$0") <file.md>..."
+usage() {
+    echo "Usage: $(basename "$0") [--sans] <file.md>..."
     echo "  Converts each .md file to .pdf in the same directory"
+    echo "  --sans  set the body in Carlito (sans-serif) instead of Latin Modern"
+}
+
+# Separate the one recognized flag from input files. The flag may appear
+# anywhere; an unknown --option is a hard error so a typo is never silently
+# treated as a filename. '--' ends option parsing for paths that start with '-'.
+USE_SANS=0
+FILES=()
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --sans) USE_SANS=1 ;;
+        --) shift; FILES+=("$@"); break ;;
+        --*) echo "Error: unknown option: $1" >&2; usage >&2; exit 1 ;;
+        *) FILES+=("$1") ;;
+    esac
+    shift
+done
+
+if [ "${#FILES[@]}" -eq 0 ]; then
+    usage >&2
     exit 1
+fi
+
+# Body fonts: Latin Modern Roman (serif) by default; Carlito (sans-serif) under
+# --sans. Mono (Inconsolata) and the glyph fallback chain are independent of
+# this choice. These names are the single source of truth for both the preflight
+# font check and the LaTeX header.
+if [ "$USE_SANS" -eq 1 ]; then
+    MAINFONT="Carlito"
+    SANSFONT="Carlito"
+else
+    MAINFONT="Latin Modern Roman"
+    SANSFONT="Latin Modern Sans"
 fi
 
 # Preflight: verify every dependency this script invokes before doing work, so
@@ -44,10 +76,11 @@ preflight() {
         missing+=("kpsewhich (cannot verify LaTeX styles)")
     fi
 
-    # fonts, resolved by name through fontconfig
+    # fonts, resolved by name through fontconfig. The body fonts ($MAINFONT /
+    # $SANSFONT) depend on --sans, so Carlito is only required when it is given.
     if command -v fc-list >/dev/null 2>&1; then
         local font
-        for font in "Latin Modern Roman" "Latin Modern Sans" "Inconsolata" \
+        for font in "$MAINFONT" "$SANSFONT" "Inconsolata" \
                     "Latin Modern Math" "Noto Sans" "Noto Color Emoji"; do
             fc-list | grep -i "$font" >/dev/null || missing+=("font: $font")
         done
@@ -162,8 +195,8 @@ LUAEOF
         -H <(printf '%s\n' \
             '\usepackage{fontspec}' \
             "$fallback_setup" \
-            '\setmainfont{Latin Modern Roman}[RawFeature={fallback=md2pdffallback}]' \
-            '\setsansfont{Latin Modern Sans}[RawFeature={fallback=md2pdffallback}]' \
+            "\\setmainfont{$MAINFONT}[RawFeature={fallback=md2pdffallback}]" \
+            "\\setsansfont{$SANSFONT}[RawFeature={fallback=md2pdffallback}]" \
             '\setmonofont{Inconsolata}[RawFeature={fallback=md2pdffallback}]' \
             '\usepackage{fancyhdr}' \
             '\usepackage[table]{xcolor}' \
@@ -185,7 +218,7 @@ LUAEOF
     emit_output "$OUTPUT"
 }
 
-for INPUT in "$@"; do
+for INPUT in "${FILES[@]}"; do
     if [ ! -f "$INPUT" ]; then
         echo "Error: $INPUT not found" >&2
         continue
