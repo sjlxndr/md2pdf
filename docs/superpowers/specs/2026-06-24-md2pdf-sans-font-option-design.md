@@ -69,10 +69,10 @@ chain (Latin Modern Math → STIX Two Math → Noto Sans → Noto Color Emoji) a
 `RawFeature` attachment are unchanged — it still fills glyphs missing from
 whatever the body font is.
 
-### 2. Font selection as a single source of truth
+### 2. Preset selection as a single source of truth
 
-Two shell variables, `MAINFONT` and `SANSFONT`, are set once near the top of the
-script from the flag:
+Three shell variables, `MAINFONT`, `SANSFONT`, and `BODYALIGN`, are set once near
+the top of the script from the flag:
 
 - default: `MAINFONT="Latin Modern Roman"`, `SANSFONT="Latin Modern Sans"`,
   `BODYALIGN=""`
