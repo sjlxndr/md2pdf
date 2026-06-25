@@ -184,6 +184,25 @@ else
     pass "hdrhide: --no-filename removes filename from header"
 fi
 
+# --- --narrow-margin: 0.75in margins instead of 1in ---
+# The left text edge sits at the left margin: ~72pt at 1in, ~54pt at .75in.
+left_edge() {  # minimum word xMin in a built PDF, in points
+    pdftotext -bbox "$BUILD/$1.pdf" - 2>/dev/null \
+        | grep -oE 'xMin="[0-9.]+"' | grep -oE '[0-9.]+' | sort -n | head -1
+}
+cp "$FIX/dollars.md" "$BUILD/marg-def.md"
+cp "$FIX/dollars.md" "$BUILD/marg-narrow.md"
+bash "$MD2PDF" "$BUILD/marg-def.md" >/dev/null 2>&1
+bash "$MD2PDF" --narrow-margin "$BUILD/marg-narrow.md" >/dev/null 2>&1
+assert_builds marg-def
+assert_builds marg-narrow
+md_def="$(left_edge marg-def)"; md_narrow="$(left_edge marg-narrow)"
+if [ -n "$md_def" ] && [ -n "$md_narrow" ] && awk "BEGIN{exit !($md_def - $md_narrow > 10)}"; then
+    pass "narrow-margin: left edge moved toward page edge ($md_def -> $md_narrow pt)"
+else
+    fail "narrow-margin: left edge not narrowed (def=$md_def narrow=$md_narrow)"
+fi
+
 # TASKS APPEND ABOVE THIS LINE
 
 # --- summary ---

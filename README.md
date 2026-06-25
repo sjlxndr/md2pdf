@@ -5,7 +5,7 @@ Latin Modern body text, Inconsolata code, auto-sized table columns, page
 headers/footers, and Unicode math glyph substitution.
 
 ```
-md2pdf [--sans] [--no-filename] file.md [more.md ...]
+md2pdf [--sans] [--no-filename] [--narrow-margin] file.md [more.md ...]
 ```
 
 Each `file.md` becomes `file.pdf` in the same directory.
@@ -17,6 +17,9 @@ Inconsolata. Carlito is only needed when `--sans` is used.
 
 Pass `--no-filename` to omit the source filename from the page header (the footer
 page number is kept).
+
+Pass `--narrow-margin` for 0.75in page margins instead of the default 1in
+(uniform, all four sides).
 
 Flags may appear anywhere in the arguments, combine freely, and apply to every
 file in the run.

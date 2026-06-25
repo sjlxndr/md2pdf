@@ -4,10 +4,11 @@
 set -e
 
 usage() {
-    echo "Usage: $(basename "$0") [--sans] [--no-filename] <file.md>..."
+    echo "Usage: $(basename "$0") [--sans] [--no-filename] [--narrow-margin] <file.md>..."
     echo "  Converts each .md file to .pdf in the same directory"
-    echo "  --sans         less formal preset: Carlito sans-serif body, left-justified"
-    echo "  --no-filename  omit the source filename from the page header"
+    echo "  --sans           less formal preset: Carlito sans-serif body, left-justified"
+    echo "  --no-filename    omit the source filename from the page header"
+    echo "  --narrow-margin  use 0.75in page margins instead of 1in"
 }
 
 # Separate recognized flags from input files. Flags may appear anywhere; an
@@ -15,11 +16,13 @@ usage() {
 # filename. '--' ends option parsing for paths that start with '-'.
 USE_SANS=0
 NO_FILENAME=0
+NARROW_MARGIN=0
 FILES=()
 while [ $# -gt 0 ]; do
     case "$1" in
         --sans) USE_SANS=1 ;;
         --no-filename) NO_FILENAME=1 ;;
+        --narrow-margin) NARROW_MARGIN=1 ;;
         --) shift; FILES+=("$@"); break ;;
         --*) echo "Error: unknown option: $1" >&2; usage >&2; exit 1 ;;
         *) FILES+=("$1") ;;
@@ -30,6 +33,14 @@ done
 if [ "${#FILES[@]}" -eq 0 ]; then
     usage >&2
     exit 1
+fi
+
+# Page geometry: uniform 1in margins by default, 0.75in under --narrow-margin.
+# Single source of truth for the pandoc geometry option below.
+if [ "$NARROW_MARGIN" -eq 1 ]; then
+    GEOMETRY="margin=0.75in"
+else
+    GEOMETRY="margin=1in"
 fi
 
 # The --sans preset bundles two changes: a sans-serif body (Carlito instead of
@@ -206,7 +217,7 @@ function Table(tbl)
 end
 LUAEOF
         ) \
-        -V geometry:margin=1in \
+        -V geometry:"$GEOMETRY" \
         -V fontsize=12pt \
         -H <(printf '%s\n' \
             '\usepackage{fontspec}' \
