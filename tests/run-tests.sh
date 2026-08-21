@@ -319,6 +319,23 @@ else
     fail "paper/landscape: README does not document both flags"
 fi
 
+# set_paper has four size-matching case arms besides its error arm; the
+# assertions above reach only two (letter|legal|executive, and a|b|c, with the
+# error arm covered by the unknown-size check). These reach the remaining two, and
+# with them the second of the mapping's two shapes: 'screen' and the JIS 'b<n>j'
+# names are used verbatim where every other size gets a 'paper' suffix.
+render_as psz-screen --paper screen
+assert_builds psz-screen
+assert_page_size psz-screen 637.80 510.24 1 "paper-screen: no-suffix mapping"
+
+render_as psz-b5j --paper b5j
+assert_builds psz-b5j
+assert_page_size psz-b5j 515.91 728.50 1 "paper-b5j: JIS no-suffix mapping"
+
+render_as psz-ansib --paper ansib
+assert_builds psz-ansib
+assert_page_size psz-ansib 792 1224 1 "paper-ansib: ansi mapping"
+
 # TASKS APPEND ABOVE THIS LINE
 
 # --- summary ---
