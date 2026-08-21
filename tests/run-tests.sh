@@ -203,6 +203,122 @@ else
     fail "narrow-margin: left edge not narrowed (def=$md_def narrow=$md_narrow)"
 fi
 
+# --- --paper SIZE / --landscape: page size and orientation ---
+# pdfinfo reports the page box directly: an exact, non-flaky signal, unlike the
+# edge measurement the margin tests have to use.
+page_dims() {  # page_dims <pdf stem in build> -> "W H" in points
+    pdfinfo "$BUILD/$1.pdf" 2>/dev/null | awk '/^Page size:/{print $3, $5}'
+}
+assert_page_size() {  # <stem> <expected-w> <expected-h> <tolerance-pts> <label>
+    local stem="$1" ew="$2" eh="$3" tol="$4" label="$5" dims w h
+    dims="$(page_dims "$stem")"
+    w="${dims%% *}"; h="${dims##* }"
+    if [ -z "$w" ] || [ -z "$h" ]; then
+        fail "$label: no page size read from $stem.pdf"; return
+    fi
+    if awk "BEGIN{exit !(($w-$ew)<=$tol && ($ew-$w)<=$tol && ($h-$eh)<=$tol && ($eh-$h)<=$tol)}"; then
+        pass "$label: page ${w}x${h} pts"
+    else
+        fail "$label: page ${w}x${h} pts, expected ${ew}x${eh} (tol ${tol}pt)"
+    fi
+}
+render_as() {  # render_as <stem> <flags...>: dollars fixture -> <stem>.pdf with flags
+    local stem="$1"; shift
+    cp "$FIX/dollars.md" "$BUILD/$stem.md"
+    bash "$MD2PDF" "$@" "$BUILD/$stem.md" >/dev/null 2>"$BUILD/$stem.err"
+}
+
+# default is US Letter and stays that way (regression guard on the default)
+render_as psz-def
+assert_builds psz-def
+assert_page_size psz-def 612 792 1 "paper-default: letter"
+
+render_as psz-legal --paper legal
+assert_builds psz-legal
+assert_page_size psz-legal 612 1008 1 "paper-legal"
+
+# a4 is defined in millimetres, hence the tolerance
+render_as psz-a4 --paper a4
+assert_builds psz-a4
+assert_page_size psz-a4 595.28 841.89 1 "paper-a4"
+
+render_as psz-land --landscape
+assert_builds psz-land
+assert_page_size psz-land 792 612 1 "landscape: letter rotated"
+
+render_as psz-legal-land --paper legal --landscape
+assert_builds psz-legal-land
+assert_page_size psz-legal-land 1008 612 1 "paper-legal + landscape"
+
+render_as psz-eq --paper=legal
+assert_builds psz-eq
+assert_page_size psz-eq 612 1008 1 "paper: --paper=legal equals form"
+
+render_as psz-case --paper LEGAL
+assert_builds psz-case
+assert_page_size psz-case 612 1008 1 "paper: uppercase value accepted"
+
+# repeated --paper: last occurrence wins
+render_as psz-rep --paper legal --paper a4
+assert_builds psz-rep
+assert_page_size psz-rep 595.28 841.89 1 "paper: repeated flag, last wins"
+
+# composes with --narrow-margin: legal page height AND the narrowed left edge
+render_as psz-narrow --paper legal --narrow-margin
+assert_builds psz-narrow
+assert_page_size psz-narrow 612 1008 1 "paper-legal + narrow-margin: page size"
+pn_edge="$(left_edge psz-narrow)"
+if [ -n "$pn_edge" ] && awk "BEGIN{exit !(($pn_edge-54)<=2 && (54-$pn_edge)<=2)}"; then
+    pass "paper-legal + narrow-margin: left edge $pn_edge pt (54 +/-2)"
+else
+    fail "paper-legal + narrow-margin: left edge '$pn_edge' pt, expected 54 +/-2"
+fi
+
+# An unrecognized size must name the offending VALUE. Requiring the value in the
+# message is what discriminates this from the pre-implementation state, where
+# --paper itself is the unknown option and the value is never seen.
+cp "$FIX/dollars.md" "$BUILD/psz-bad.md"
+bad_out="$(bash "$MD2PDF" --paper quarto "$BUILD/psz-bad.md" 2>&1)"; bad_rc=$?
+if [ "$bad_rc" -ne 0 ] && printf '%s' "$bad_out" | grep -qF 'quarto' \
+   && [ ! -f "$BUILD/psz-bad.pdf" ]; then
+    pass "paper: unknown size rejected, error names the value, no PDF"
+else
+    fail "paper: unknown size not properly rejected (rc=$bad_rc)"
+fi
+
+# A missing value must say the flag needs one, again so the assertion cannot be
+# satisfied by the generic unknown-option error.
+noval_out="$(bash "$MD2PDF" --paper 2>&1)"; noval_rc=$?
+if [ "$noval_rc" -ne 0 ] && printf '%s' "$noval_out" | grep -qi 'requires'; then
+    pass "paper: bare --paper reports a missing size value"
+else
+    fail "paper: bare --paper did not report a missing value (rc=$noval_rc)"
+fi
+cp "$FIX/dollars.md" "$BUILD/psz-noval.md"
+nv2_out="$(bash "$MD2PDF" --paper --sans "$BUILD/psz-noval.md" 2>&1)"; nv2_rc=$?
+if [ "$nv2_rc" -ne 0 ] && printf '%s' "$nv2_out" | grep -qi 'requires' \
+   && [ ! -f "$BUILD/psz-noval.pdf" ]; then
+    pass "paper: --paper followed by a flag reports a missing value, no PDF"
+else
+    fail "paper: --paper followed by a flag not rejected (rc=$nv2_rc)"
+fi
+
+# usage line and README must document both flags
+usage_out="$(bash "$MD2PDF" 2>&1)"
+if printf '%s' "$usage_out" | grep -q -- '--paper' \
+   && printf '%s' "$usage_out" | grep -q -- '--landscape'; then
+    pass "paper/landscape: usage line names both flags"
+else
+    fail "paper/landscape: usage line does not name both flags"
+fi
+if grep -q -- '--paper' "$HERE/../README.md" \
+   && grep -q -- '--landscape' "$HERE/../README.md" \
+   && grep -q -- 'legal' "$HERE/../README.md"; then
+    pass "paper/landscape: README documents both flags and size names"
+else
+    fail "paper/landscape: README does not document both flags"
+fi
+
 # TASKS APPEND ABOVE THIS LINE
 
 # --- summary ---
