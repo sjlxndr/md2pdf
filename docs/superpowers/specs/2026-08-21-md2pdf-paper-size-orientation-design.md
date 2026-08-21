@@ -149,11 +149,12 @@ reaches LaTeX as an undefined geometry option and dies there, non-zero, with the
 rejected string sitting in the crash output. Matching the value alone would score
 that a pass.
 
-The assertion therefore matches md2pdf's own wording, `unknown paper size:
-<value>`, which neither failure mode produces. Near-miss values are asserted
-alongside the obviously-invalid one, because only they catch a character range
-widened by accident: `a[0-6]` becoming `a[0-9]` is invisible to a test that
-only ever tries `quarto`.
+The assertion therefore matches the distinctive part of md2pdf's own rejection:
+the substring `unknown paper size: <value>`, within its full message
+`Error: unknown paper size: <value>`. Neither failure mode produces that.
+Near-miss values are asserted alongside the obviously-invalid one, because only
+they catch a character range widened by accident: `a[0-6]` becoming `a[0-9]` is
+invisible to a test that only ever tries `quarto`.
 
 ## Out of scope
 
