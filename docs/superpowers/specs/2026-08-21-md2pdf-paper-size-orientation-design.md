@@ -25,6 +25,8 @@ for the pandoc `-V geometry:` option.
 A value-taking flag (the first in this script; `--sans`, `--no-filename` and
 `--narrow-margin` are all booleans). Both `--paper legal` and `--paper=legal` are
 accepted. The value is lowercased before matching, so `--paper Legal` works.
+Given more than once, the last occurrence wins — the parser assigns to a single
+variable, which is how a repeated boolean flag already behaves.
 
 Accepted names, and the `geometry` option each maps to. The set is taken from the
 installed `geometry` package,
@@ -111,9 +113,16 @@ The work is finished when all of these hold:
 6. `--paper` with an unrecognized value exits non-zero with a message naming the
    bad value, and produces no PDF.
 7. `--paper` with no value exits non-zero and produces no PDF.
-8. `--paper` composes with `--narrow-margin`: page height 1008 and left text edge
-   at ~54pt in the same run.
-9. Every pre-existing assertion in `tests/run-tests.sh` still passes.
+8. `--paper` composes with `--narrow-margin`: in one run, page height is 1008 pts
+   (within 1pt) and the left text edge is 54 pts (within 2pt — the same signal the
+   `--narrow-margin` tests already measure via `pdftotext -bbox`).
+9. `--paper=legal` (equals form) yields the same 612 x 1008 pts as `--paper legal`.
+10. `--paper LEGAL` (mixed/upper case) yields the same 612 x 1008 pts.
+11. `--paper legal --paper a4` yields A4, not Legal — last occurrence wins.
+12. `md2pdf` with no arguments prints a usage line naming both `--paper` and
+    `--landscape`, and `README.md` documents both flags and the accepted size
+    names.
+13. Every pre-existing assertion in `tests/run-tests.sh` still passes.
 
 ## Testing
 
@@ -153,7 +162,7 @@ does not. That discriminates.
 - `geometry` is missing from preflight's LaTeX `.sty` check list
   (`md2pdf` lines 89-96 check `fancyhdr xcolor fvextra longtable fontspec` only),
   despite being used on every run since before this change. Pre-existing defect,
-  outside this scope; file as an issue.
+  outside this scope; filed as https://github.com/sjlxndr/md2pdf/issues/3.
 
 ## Assumptions
 
@@ -166,3 +175,6 @@ does not. That discriminates.
   output and removes an uncontrolled dependency on the class default.
 - Tests use `pdfinfo` (poppler-utils), consistent with the suite's existing use
   of `pdftotext` and `pdffonts`, rather than introducing `mutool`.
+- A repeated `--paper` takes the last value. The spec was silent on this at its
+  gate; last-wins is what assigning to a single shell variable already does, so
+  it is the option that costs no extra code.
