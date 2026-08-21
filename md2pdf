@@ -4,11 +4,36 @@
 set -e
 
 usage() {
-    echo "Usage: $(basename "$0") [--sans] [--no-filename] [--narrow-margin] <file.md>..."
+    echo "Usage: $(basename "$0") [--sans] [--no-filename] [--narrow-margin] [--paper SIZE] [--landscape] <file.md>..."
     echo "  Converts each .md file to .pdf in the same directory"
     echo "  --sans           less formal preset: Carlito sans-serif body, left-justified"
     echo "  --no-filename    omit the source filename from the page header"
     echo "  --narrow-margin  use 0.75in page margins instead of 1in"
+    echo "  --paper SIZE     page size (default letter); also accepts --paper=SIZE"
+    echo "                   letter legal executive screen"
+    echo "                   a0-a6  b0-b6  c0-c6  b0j-b6j  ansia-ansie"
+    echo "  --landscape      rotate the page to landscape"
+}
+
+# Map a --paper value onto the geometry package's option name, into $PAPER.
+# geometry spells most sizes with a 'paper' suffix but 'screen' and the JIS
+# 'b<n>j' names without one. An unrecognized value is fatal: falling back to
+# letter would hide a typo behind a plausible-looking PDF. Sets a global rather
+# than printing, so the exit below ends the script and not just a subshell.
+set_paper() {
+    local name
+    name=$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')
+    case "$name" in
+        letter|legal|executive)  PAPER="${name}paper" ;;
+        a[0-6]|b[0-6]|c[0-6])    PAPER="${name}paper" ;;
+        ansi[a-e])               PAPER="${name}paper" ;;
+        b[0-6]j|screen)          PAPER="$name" ;;
+        *)
+            echo "Error: unknown paper size: $1" >&2
+            echo "  valid sizes: letter legal executive screen a0-a6 b0-b6 c0-c6 b0j-b6j ansia-ansie" >&2
+            exit 1
+            ;;
+    esac
 }
 
 # Separate recognized flags from input files. Flags may appear anywhere; an
@@ -17,12 +42,25 @@ usage() {
 USE_SANS=0
 NO_FILENAME=0
 NARROW_MARGIN=0
+LANDSCAPE=0
+PAPER="letterpaper"
 FILES=()
 while [ $# -gt 0 ]; do
     case "$1" in
         --sans) USE_SANS=1 ;;
         --no-filename) NO_FILENAME=1 ;;
         --narrow-margin) NARROW_MARGIN=1 ;;
+        --landscape) LANDSCAPE=1 ;;
+        # --paper takes a value in either form. A value that is itself an option,
+        # or a missing one at end of args, means the size was forgotten.
+        --paper=*) set_paper "${1#--paper=}" ;;
+        --paper)
+            case "${2-}" in
+                ""|-*) echo "Error: --paper requires a size value" >&2; usage >&2; exit 1 ;;
+            esac
+            set_paper "$2"
+            shift
+            ;;
         --) shift; FILES+=("$@"); break ;;
         --*) echo "Error: unknown option: $1" >&2; usage >&2; exit 1 ;;
         *) FILES+=("$1") ;;
@@ -35,12 +73,19 @@ if [ "${#FILES[@]}" -eq 0 ]; then
     exit 1
 fi
 
-# Page geometry: uniform 1in margins by default, 0.75in under --narrow-margin.
+# Page geometry: uniform 1in margins by default, 0.75in under --narrow-margin;
+# page size from --paper (letter unless told otherwise); landscape on request.
+# The paper size is always stated rather than left to the document class default,
+# so the page box is this script's decision and not LaTeX's.
 # Single source of truth for the pandoc geometry option below.
 if [ "$NARROW_MARGIN" -eq 1 ]; then
     GEOMETRY="margin=0.75in"
 else
     GEOMETRY="margin=1in"
+fi
+GEOMETRY="$GEOMETRY,$PAPER"
+if [ "$LANDSCAPE" -eq 1 ]; then
+    GEOMETRY="$GEOMETRY,landscape"
 fi
 
 # The --sans preset bundles two changes: a sans-serif body (Carlito instead of

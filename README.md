@@ -5,7 +5,7 @@ Latin Modern body text, Inconsolata code, auto-sized table columns, page
 headers/footers, and Unicode math glyph substitution.
 
 ```
-md2pdf [--sans] [--no-filename] [--narrow-margin] file.md [more.md ...]
+md2pdf [--sans] [--no-filename] [--narrow-margin] [--paper SIZE] [--landscape] file.md [more.md ...]
 ```
 
 Each `file.md` becomes `file.pdf` in the same directory.
@@ -20,6 +20,23 @@ page number is kept).
 
 Pass `--narrow-margin` for 0.75in page margins instead of the default 1in
 (uniform, all four sides).
+
+Pages are US Letter (8.5×11in) unless `--paper SIZE` says otherwise, and portrait
+unless `--landscape` is passed. Both `--paper legal` and `--paper=legal` work, the
+value is case-insensitive, and if the flag is repeated the last one wins. An
+unrecognized size is an error rather than a silent fallback. Accepted sizes:
+
+| `SIZE` | Dimensions |
+|---|---|
+| `letter` (default) | 8.5 × 11 in |
+| `legal` | 8.5 × 14 in |
+| `executive` | 7.25 × 10.5 in |
+| `a0` … `a6` | ISO A series (`a4` = 210 × 297 mm) |
+| `b0` … `b6` | ISO B series |
+| `c0` … `c6` | ISO C series |
+| `b0j` … `b6j` | JIS B series |
+| `ansia` … `ansie` | ANSI (`ansib` = 11 × 17 in) |
+| `screen` | 225 × 180 mm |
 
 Flags may appear anywhere in the arguments, combine freely, and apply to every
 file in the run.
