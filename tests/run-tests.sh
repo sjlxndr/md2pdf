@@ -274,17 +274,39 @@ else
     fail "paper-legal + narrow-margin: left edge '$pn_edge' pt, expected 54 +/-2"
 fi
 
-# An unrecognized size must name the offending VALUE. Requiring the value in the
-# message is what discriminates this from the pre-implementation state, where
-# --paper itself is the unknown option and the value is never seen.
+# An unrecognized size must draw md2pdf's own rejection, naming the offending
+# value. Matching that whole phrase is what discriminates: the pre-implementation
+# state reports --paper as the unknown option and never sees the value, and a
+# LaTeX-level failure further downstream does not produce this wording either.
 cp "$FIX/dollars.md" "$BUILD/psz-bad.md"
 bad_out="$(bash "$MD2PDF" --paper quarto "$BUILD/psz-bad.md" 2>&1)"; bad_rc=$?
-if [ "$bad_rc" -ne 0 ] && printf '%s' "$bad_out" | grep -qF 'quarto' \
+if [ "$bad_rc" -ne 0 ] && printf '%s' "$bad_out" | grep -qF 'unknown paper size: quarto' \
    && [ ! -f "$BUILD/psz-bad.pdf" ]; then
     pass "paper: unknown size rejected, error names the value, no PDF"
 else
     fail "paper: unknown size not properly rejected (rc=$bad_rc)"
 fi
+
+# Near-misses matter more than 'quarto' does: these differ from a valid name by
+# one character, so they catch a range accidentally widened (a[0-6] -> a[0-9]),
+# which the obviously-bogus case above cannot.
+#
+# The message must be md2pdf's OWN rejection, not merely a non-zero exit. A
+# widened range hands 'a7' through as 'a7paper' and LaTeX dies on it instead:
+# non-zero, no PDF, and the text 'a7' sitting in the crash output. Grepping for
+# the value alone would call that a pass and prove nothing.
+for badsize in a7 c7 b7j ansif letterpaper; do
+    cp "$FIX/dollars.md" "$BUILD/psz-near.md"
+    rm -f "$BUILD/psz-near.pdf"
+    near_out="$(bash "$MD2PDF" --paper "$badsize" "$BUILD/psz-near.md" 2>&1)"; near_rc=$?
+    if [ "$near_rc" -ne 0 ] \
+       && printf '%s' "$near_out" | grep -qF "unknown paper size: $badsize" \
+       && [ ! -f "$BUILD/psz-near.pdf" ]; then
+        pass "paper: near-miss size '$badsize' rejected by md2pdf itself"
+    else
+        fail "paper: near-miss size '$badsize' NOT rejected by md2pdf (rc=$near_rc)"
+    fi
+done
 
 # A missing value must say the flag needs one, again so the assertion cannot be
 # satisfied by the generic unknown-option error.

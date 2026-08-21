@@ -1,12 +1,12 @@
 # md2pdf `--paper` and `--landscape` flags — design
 
 Date: 2026-08-21
-Status: draft (pending spec review)
+Status: implemented; spec and full-change gates passed
 
 ## Problem
 
 `md2pdf` never sets a page size. It inherits the `article` class / `geometry`
-default, which is US Letter — verified empirically, not assumed: a fixture
+default, which is US Letter. Verified empirically rather than assumed: a fixture
 rendered through `/home/sjlxndr/sectrafields/md2pdf/md2pdf` reports a MediaBox of
 `[0 0 612 792]` (8.5in x 11in). There is no way to ask for Legal, A4, or any
 other size, and no way to get a landscape page.
@@ -25,7 +25,7 @@ for the pandoc `-V geometry:` option.
 A value-taking flag (the first in this script; `--sans`, `--no-filename` and
 `--narrow-margin` are all booleans). Both `--paper legal` and `--paper=legal` are
 accepted. The value is lowercased before matching, so `--paper Legal` works.
-Given more than once, the last occurrence wins — the parser assigns to a single
+Given more than once, the last occurrence wins; the parser assigns to a single
 variable, which is how a repeated boolean flag already behaves.
 
 Accepted names, and the `geometry` option each maps to. The set is taken from the
@@ -62,7 +62,7 @@ not control.
 
 A boolean toggle in the style of the existing flags. When set, `landscape` is
 appended to `GEOMETRY`; `geometry` swaps the page dimensions, and the header,
-footer and margins follow. Portrait is the default and gets no flag of its own —
+footer and margins follow. Portrait is the default and gets no flag of its own:
 a `--portrait` that only ever restated the default would be dead weight.
 
 ### Assembly
@@ -98,10 +98,10 @@ including the accepted size names.
 ### Preflight
 
 No change. `geometry` is already loaded on every run and is not newly required.
-It is absent from preflight's `.sty` list, but that gap predates this change —
+It is absent from preflight's `.sty` list, but that gap predates this change;
 see Deferred.
 
-## In scope — acceptance criteria
+## In scope: acceptance criteria
 
 The work is finished when all of these hold:
 
@@ -110,15 +110,17 @@ The work is finished when all of these hold:
 3. `--paper a4` yields 595.28 x 841.89 pts (within 1pt).
 4. `--landscape` yields 792 x 612 pts.
 5. `--paper legal --landscape` yields 1008 x 612 pts.
-6. `--paper` with an unrecognized value exits non-zero with a message naming the
-   bad value, and produces no PDF.
+6. `--paper` with an unrecognized value exits non-zero with md2pdf's own message
+   naming the bad value, and produces no PDF. This holds for near-misses
+   (`a7`, `c7`, `b7j`, `ansif`, and `letterpaper`, geometry's own spelling)
+   as well as for obviously invalid values.
 7. `--paper` with no value exits non-zero and produces no PDF.
 8. `--paper` composes with `--narrow-margin`: in one run, page height is 1008 pts
-   (within 1pt) and the left text edge is 54 pts (within 2pt — the same signal the
+   (within 1pt) and the left text edge is 54 pts (within 2pt, the same signal the
    `--narrow-margin` tests already measure via `pdftotext -bbox`).
 9. `--paper=legal` (equals form) yields the same 612 x 1008 pts as `--paper legal`.
 10. `--paper LEGAL` (mixed/upper case) yields the same 612 x 1008 pts.
-11. `--paper legal --paper a4` yields A4, not Legal — last occurrence wins.
+11. `--paper legal --paper a4` yields A4, not Legal; last occurrence wins.
 12. `md2pdf` with no arguments prints a usage line naming both `--paper` and
     `--landscape`, and `README.md` documents both flags and the accepted size
     names.
@@ -139,11 +141,19 @@ Red state before implementation: `--paper` and `--landscape` are unrecognized
 options, so every run carrying them exits 1 with no PDF, and each size assertion
 fails.
 
-Criterion 6 needs care — it would pass for the wrong reason before
-implementation, because the *option* is rejected rather than the *value*
-(`rule:passing-is-not-working`). The assertion therefore requires the error text
-to name the offending value, which the current "unknown option: --paper" message
-does not. That discriminates.
+Criterion 6 has two ways to pass for the wrong reason, and the assertion has to
+close both (`rule:passing-is-not-working`). Before implementation, the *option*
+is rejected rather than the *value*, so a bare non-zero exit proves nothing. And
+a near-miss that slips through validation does not produce a PDF either: it
+reaches LaTeX as an undefined geometry option and dies there, non-zero, with the
+rejected string sitting in the crash output. Matching the value alone would score
+that a pass.
+
+The assertion therefore matches md2pdf's own wording, `unknown paper size:
+<value>`, which neither failure mode produces. Near-miss values are asserted
+alongside the obviously-invalid one, because only they catch a character range
+widened by accident: `a[0-6]` becoming `a[0-9]` is invisible to a test that
+only ever tries `quarto`.
 
 ## Out of scope
 
